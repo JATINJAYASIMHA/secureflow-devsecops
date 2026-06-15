@@ -56,11 +56,14 @@ deploy:
   stage: deploy
   image: alpine:latest
   before_script:
-    - apk add --no-cache openssh-client sshpass
+    - apk add --no-cache openssh-client
+    - eval $(ssh-agent -s)
+    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
   script:
-    - export SSHPASS=$VM_PASSWORD
-    - sshpass -e ssh -o StrictHostKeyChecking=no $VM_USER@$VM_IP "docker stop secureflow || true && docker rm secureflow || true"
-    - sshpass -e scp -o StrictHostKeyChecking=no app/app.py app/requirements.txt app/Dockerfile $VM_USER@$VM_IP:/opt/secureflow/
-    - sshpass -e ssh -o StrictHostKeyChecking=no $VM_USER@$VM_IP "cd /opt/secureflow && docker build -t secureflow-app . && docker run -d -p 5000:5000 --name secureflow secureflow-app"
+    - ssh -o StrictHostKeyChecking=no $VM_USER@$VM_IP "docker stop secureflow || true && docker rm secureflow || true"
+    - scp -o StrictHostKeyChecking=no app/app.py app/requirements.txt app/Dockerfile $VM_USER@$VM_IP:/opt/secureflow/
+    - ssh -o StrictHostKeyChecking=no $VM_USER@$VM_IP "cd /opt/secureflow && docker build -t secureflow-app . && docker run -d -p 5000:5000 --name secureflow secureflow-app"
   only:
     - main
