@@ -54,18 +54,15 @@ sast_scan:
 
 deploy:
   stage: deploy
-  image: alpine:latest
+  image: ubuntu:22.04
   before_script:
-    - apk add --no-cache openssh-client
-    - mkdir -p ~/.ssh
-    - chmod 700 ~/.ssh
+    - apt-get update -qq && apt-get install -y -qq openssh-client
+    - mkdir -p ~/.ssh && chmod 700 ~/.ssh
     - echo "$SSH_PRIVATE_KEY" | base64 -d > ~/.ssh/id_ed25519
     - chmod 600 ~/.ssh/id_ed25519
-    - echo "StrictHostKeyChecking no" >> ~/.ssh/config
-    - echo "UserKnownHostsFile /dev/null" >> ~/.ssh/config
   script:
-    - ssh $VM_USER@$VM_IP "docker stop secureflow || true && docker rm secureflow || true"
-    - scp app/app.py app/requirements.txt app/Dockerfile $VM_USER@$VM_IP:/opt/secureflow/
-    - ssh $VM_USER@$VM_IP "cd /opt/secureflow && docker build -t secureflow-app . && docker run -d -p 5000:5000 --name secureflow secureflow-app"
+    - ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null $VM_USER@$VM_IP "docker stop secureflow || true && docker rm secureflow || true"
+    - scp -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null app/app.py app/requirements.txt app/Dockerfile $VM_USER@$VM_IP:/opt/secureflow/
+    - ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null $VM_USER@$VM_IP "cd /opt/secureflow && docker build -t secureflow-app . && docker run -d -p 5000:5000 --name secureflow secureflow-app"
   only:
     - main
