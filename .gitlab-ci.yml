@@ -56,13 +56,10 @@ deploy:
   stage: deploy
   image: ubuntu:22.04
   before_script:
-    - apt-get update -qq && apt-get install -y -qq openssh-client
-    - mkdir -p ~/.ssh && chmod 700 ~/.ssh
-    - echo "$SSH_PRIVATE_KEY" | base64 -d > ~/.ssh/id_ed25519
-    - chmod 600 ~/.ssh/id_ed25519
+    - apt-get update -qq && apt-get install -y -qq openssh-client sshpass
   script:
-    - ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null secureflowadmin@172.212.141.9 "docker stop secureflow || true && docker rm secureflow || true"
-    - scp -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null app/app.py app/requirements.txt app/Dockerfile secureflowadmin@172.212.141.9:/opt/secureflow/
-    - ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null secureflowadmin@172.212.141.9 "cd /opt/secureflow && docker build -t secureflow-app . && docker run -d -p 5000:5000 --name secureflow secureflow-app"
+    - sshpass -p "SecureFlow@2024!" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null secureflowadmin@172.212.141.9 "docker stop secureflow || true && docker rm secureflow || true"
+    - sshpass -p "SecureFlow@2024!" scp -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null app/app.py app/requirements.txt app/Dockerfile secureflowadmin@172.212.141.9:/opt/secureflow/
+    - sshpass -p "SecureFlow@2024!" ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null secureflowadmin@172.212.141.9 "cd /opt/secureflow && docker build -t secureflow-app . && docker run -d -p 5000:5000 --name secureflow secureflow-app"
   only:
     - main
