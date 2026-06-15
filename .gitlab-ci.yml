@@ -32,15 +32,21 @@ test:
 
 secret_detection:
   stage: security
-  image: zricethezav/gitleaks:latest
+  image: ubuntu:22.04
   script:
-    - gitleaks detect --source . --verbose || true
+    - apt-get update -qq && apt-get install -y -qq wget
+    - wget -q https://github.com/gitleaks/gitleaks/releases/download/v8.18.2/gitleaks_8.18.2_linux_x64.tar.gz
+    - tar -xzf gitleaks_8.18.2_linux_x64.tar.gz
+    - ./gitleaks detect --source . --verbose --no-git || true
   allow_failure: true
 
 container_scan:
   stage: security
-  image: aquasec/trivy:latest
+  image: ubuntu:22.04
   script:
+    - apt-get update -qq && apt-get install -y -qq wget apt-transport-https
+    - wget -q https://github.com/aquasecurity/trivy/releases/download/v0.51.1/trivy_0.51.1_Linux-64bit.deb
+    - dpkg -i trivy_0.51.1_Linux-64bit.deb
     - trivy fs --exit-code 0 --severity HIGH,CRITICAL ./app
   allow_failure: true
 
@@ -50,6 +56,20 @@ sast_scan:
   script:
     - pip install semgrep
     - semgrep --config auto app/ || true
+  allow_failure: true
+
+owasp_dependency_check:
+  stage: security
+  image: ubuntu:22.04
+  script:
+    - apt-get update -qq && apt-get install -y -qq wget unzip openjdk-17-jre
+    - wget -q https://github.com/jeremylong/DependencyCheck/releases/download/v9.0.9/dependency-check-9.0.9-release.zip
+    - unzip -q dependency-check-9.0.9-release.zip
+    - ./dependency-check/bin/dependency-check.sh --project "SecureFlow" --scan ./app --format HTML --out ./reports || true
+  artifacts:
+    paths:
+      - reports/
+    expire_in: 1 week
   allow_failure: true
 
 deploy:
